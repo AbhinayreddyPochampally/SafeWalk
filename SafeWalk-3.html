@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Safety Walk</title>
+
+    <!-- App icon -->
+    <link
+        rel="icon"
+        type="image/svg+xml"
+        href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230a0a0a'/><path d='M32 14 L50 22 V34 C50 43 42 50 32 52 C22 50 14 43 14 34 V22 Z' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linejoin='round'/><path d='M24 32 L30 38 L42 26' fill='none' stroke='%23f59e0b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+    />
+    <link
+        rel="apple-touch-icon"
+        href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230a0a0a'/><path d='M90 40 L140 62 V95 C140 120 118 140 90 146 C62 140 40 120 40 95 V62 Z' fill='none' stroke='%23f59e0b' stroke-width='10' stroke-linejoin='round'/><path d='M67 90 L84 107 L117 74' fill='none' stroke='%23f59e0b' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+    />
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        :root {
+            --ink: #0a0a0a;
+            --ink-2: #262626;
+            --ink-3: #525252;
+            --ink-4: #a3a3a3;
+            --line: #ededed;
+            --line-2: #e5e5e5;
+            --surface: #ffffff;
+            --bg: #fafafa;
+            --accent: #f59e0b;
+            --accent-2: #b45309;
+            --accent-soft: #fffbeb;
+            --ok: #16a34a;
+            --danger: #dc2626;
+            --risk-high: #dc2626;
+            --risk-high-soft: #fef2f2;
+            --risk-med: #f59e0b;
+            --risk-med-soft: #fffbeb;
+            --risk-low: #16a34a;
+            --risk-low-soft: #f0fdf4;
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI",
+                Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.45;
+            letter-spacing: -0.005em;
+        }
+
+        button { font-family: inherit; }
+
+        .app {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        header.bar {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: saturate(140%) blur(10px);
+            -webkit-backdrop-filter: saturate(140%) blur(10px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-mark svg { width: 18px; height: 18px; }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: -0.01em;
+        }
+
+        .bar-right {
+            font-size: 12px;
+            color: var(--ink-4);
+            font-weight: 500;
+        }
+
+        main {
+            padding: 24px 20px 32px;
+            flex: 1;
+        }
+
+        .screen { display: none; }
+        .screen.active {
+            display: block;
+            animation: fade 0.2s ease;
+        }
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .setup-wrap { padding-top: 20px; }
+        .setup-wrap h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 0 0 6px;
+        }
+        .setup-wrap .lede {
+            color: var(--ink-3);
+            font-size: 15px;
+            margin: 0 0 28px;
+        }
+
+        .resume-banner {
+            background: var(--accent-soft);
+            border: 1px solid #fde68a;
+            color: var(--accent-2);
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .resume-banner strong { font-weight: 700; }
+        .resume-banner .actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .resume-banner button {
+            background: #fff;
+            border: 1px solid #fcd34d;
+            color: var(--accent-2);
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .resume-banner button.primary {
+            background: var(--ink);
+            color: #fff;
+            border-color: var(--ink);
+        }
+
+        .field { margin-bottom: 18px; }
+
+        .field label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: var(--ink-2);
+            letter-spacing: -0.005em;
+        }
+
+        .field label .opt {
+            font-weight: 500;
+            font-size: 11px;
+            color: var(--ink-4);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 13px 14px;
+            font-size: 16px;
+            border: 1px solid var(--line-2);
+            border-radius: var(--radius-sm);
+            background-color: #fff;
+            color: var(--ink);
+            transition: border-color 0.15s, box-shadow 0.15s;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--ink);
+            box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.06);
+        }
+
+        textarea { resize: vertical; min-height: 96px; }
+
+        /* ============================================================
+           PHOTO GRID
+           ============================================================ */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+            gap: 8px;
+        }
+
+        .photo-cell {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: var(--bg);
+            border: 1px solid var(--line-2);
+        }
+
+        .photo-cell img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-cell .remove {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(10, 10, 10, 0.75);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+
+        .photo-add {
+            aspect-ratio: 1 / 1;
+            border-radius: var(--radius-sm);
+            border: 1.5px dashed var(--line-2);
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--ink-3);
+            font-size: 11px;
+            font-weight: 600;
+            gap: 6px;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+        }
+
+        .photo-add:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+            background: #fff;
+        }
+
+        .photo-add svg { width: 22px; height: 22px; }
+        .photo-add input { display: none; }
+
+        /* ============================================================
+           RISK SEGMENTED CONTROL
+           ============================================================ */
+        .segmented {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            padding: 4px;
+            background: var(--bg);
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--line-2);
+        }
+
+        .seg-btn {
+            padding: 10px 8px;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--ink-3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+        }
+
+        .seg-btn:hover { color: var(--ink); }
+
+        .seg-btn .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--ink-4);
+            flex-shrink: 0;
+        }
+        .seg-btn[data-risk="High"] .dot { background: var(--risk-high); }
+        .seg-btn[data-risk="Medium"] .dot { background: var(--risk-med); }
+        .seg-btn[data-risk="Low"] .dot { background: var(--risk-low); }
+
+        .seg-btn.active {
+            background: #fff;
+            color: var(--ink);
+            box-shadow: 0 1px 2px rgba(10, 10, 10, 0.06), 0 0 0 1px var(--line);
+        }
+
+        /* ============================================================
+           TYPE CHIP GRID
+           ============================================================ */
+        .type-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .type-chip {
+            padding: 12px 8px;
+            background: #fff;
+            border: 1px solid var(--line-2);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink-2);
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+        }
+
+        .type-chip svg {
+            width: 22px;
+            height: 22px;
+            color: var(--ink-3);
+        }
+
+        .type-chip:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+        }
+
+        .type-chip.active {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: #fff;
+        }
+        .type-chip.active svg { color: #fff; }
+
+        /* ============================================================
+           BUTTONS & DOCKS
+           ============================================================ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: filter 0.15s, transform 0.05s;
+            -webkit-tap-highlight-color: transparent;
+            letter-spacing: -0.005em;
+        }
+
+        .btn:active { transform: translateY(1px); }
+        .btn-primary { background: var(--ink); color: #fff; }
+        .btn-primary:hover { filter: brightness(1.15); }
+        .btn-accent { background: var(--accent); color: var(--ink); }
+        .btn-accent:hover { filter: brightness(0.96); }
+        .btn-ghost {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--line-2);
+        }
+        .btn-ghost:hover { border-color: var(--ink); }
+        .btn:disabled { background: var(--line-2); color: var(--ink-4); cursor: not-allowed; }
+        .btn-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+        /* The Sticky Log Dock */
+        .log-dock {
+            position: sticky;
+            bottom: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.95) 25%, #fff 60%);
+            padding: 24px 0 12px;
+            z-index: 10;
+            margin-top: 10px;
+        }
+
+        /* The Export Dock (Hidden until needed) */
+        .export-dock {
+            padding: 24px 0 12px;
+            margin-top: 16px;
+            display: none; /* Hidden by default */
+        }
+
+        /* ============================================================
+           CONTEXT STRIP
+           ============================================================ */
+        .context {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+        .context .name {
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: -0.01em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .context .meta { font-size: 12px; color: var(--ink-4); }
+        .context .change {
+            background: none;
+            border: 1px solid var(--line-2);
+            color: var(--ink-2);
+            font-weight: 600;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .context .change:hover { border-color: var(--ink); }
+
+        /* ============================================================
+           LOGGED CARDS
+           ============================================================ */
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 28px 0 10px;
+        }
+
+        .section-head h2 {
+            font-size: 13px;
+            margin: 0;
+            color: var(--ink-3);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .count-pill {
+            background: var(--ink);
+            color: #fff;
+            font-size: 11px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .cards { display: flex; flex-direction: column; gap: 8px; }
+
+        .card {
+            display: flex;
+            gap: 12px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fff;
+            transition: border-color 0.15s;
+        }
+        .card:hover { border-color: var(--line-2); }
+
+        .card .thumb {
+            width: 64px;
+            height: 64px;
+            border-radius: var(--radius-sm);
+            background: var(--bg);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--ink-4);
+            overflow: hidden;
+            border: 1px solid var(--line);
+            position: relative;
+        }
+        .card .thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .card .thumb svg { width: 22px; height: 22px; }
+        .card .thumb .more {
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            background: rgba(10, 10, 10, 0.85);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        /* Tiny + Overlay Icon */
+        .add-photo-icon {
+            position: absolute;
+            bottom: 4px;
+            left: 4px;
+            background: rgba(10, 10, 10, 0.85);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.1s ease;
+        }
+        .add-photo-icon:active {
+            transform: scale(0.9);
+        }
+        .add-photo-icon svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .card .body { flex: 1; min-width: 0; }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--bg);
+            color: var(--ink-2);
+            border: 1px solid var(--line);
+        }
+        .chip svg { width: 12px; height: 12px; }
+        .chip.risk-High { background: var(--risk-high-soft); color: var(--risk-high); border-color: #fecaca; }
+        .chip.risk-Medium { background: var(--risk-med-soft); color: var(--accent-2); border-color: #fde68a; }
+        .chip.risk-Low { background: var(--risk-low-soft); color: var(--risk-low); border-color: #bbf7d0; }
+
+        .card .txt {
+            font-size: 14px;
+            color: var(--ink);
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .card .ca {
+            font-size: 12px;
+            color: var(--ink-3);
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--line);
+            line-height: 1.4;
+        }
+
+        .card .ca strong {
+            color: var(--ink-2);
+            font-weight: 600;
+        }
+
+        .card .foot {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 6px;
+        }
+
+        .card .foot .del {
+            background: none;
+            border: none;
+            color: var(--ink-4);
+            font-weight: 500;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .card .foot .del:hover { color: var(--danger); }
+
+        .empty {
+            text-align: center;
+            padding: 32px 16px;
+            border: 1px dashed var(--line-2);
+            border-radius: var(--radius);
+            color: var(--ink-4);
+            font-size: 13px;
+        }
+
+        /* ============================================================
+           SUCCESS SCREEN
+           ============================================================ */
+        .success {
+            text-align: center;
+            padding: 32px 8px 8px;
+        }
+
+        .success .check {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: var(--ink);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pop 0.35s ease;
+        }
+        .success .check svg { width: 30px; height: 30px; }
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            60% { transform: scale(1.08); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .success h2 {
+            margin: 0 0 4px;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .success .sub {
+            color: var(--ink-3);
+            font-size: 14px;
+            margin: 0 0 14px;
+        }
+
+        .success .filename {
+            display: inline-block;
+            background: var(--bg);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-family: "SF Mono", "Menlo", monospace;
+            font-size: 12px;
+            color: var(--ink-2);
+            border: 1px solid var(--line);
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-bottom: 24px;
+        }
+
+        .next-steps {
+            text-align: left;
+            margin: 0 0 20px;
+            padding: 14px 16px;
+            background: var(--bg);
+            border-radius: var(--radius);
+        }
+
+        .next-steps h3 {
+            margin: 0 0 8px;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-3);
+            font-weight: 700;
+        }
+
+        .next-steps ol {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 13px;
+            color: var(--ink-2);
+            line-height: 1.55;
+        }
+        .next-steps li { margin: 4px 0; }
+
+        /* ============================================================
+           MODAL / TOAST / LOADER
+           ============================================================ */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 10, 10, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            padding: 20px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal {
+            background: #fff;
+            border-radius: var(--radius);
+            max-width: 380px;
+            width: 100%;
+            padding: 22px;
+            animation: pop 0.2s ease;
+        }
+        .modal h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+        .modal p { margin: 0 0 16px; color: var(--ink-3); font-size: 13px; line-height: 1.5; }
+        .modal .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 28px;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--ink);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            opacity: 0;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            z-index: 70;
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .loader-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.94);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 80;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .loader-backdrop.open { display: flex; }
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 3px solid var(--line);
+            border-top-color: var(--ink);
+            animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============================================================
+           "OTHER" TYPE INPUT (inline when 'Others' picked)
+           ============================================================ */
+        .other-input {
+            margin-top: 8px;
+            display: none;
+        }
+        .other-input.show { display: block; }
+
+        @media (max-width: 380px) {
+            .photo-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+            .type-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="bar">
+            <div class="logo">
+                <div class="logo-mark">
+                    <svg viewBox="0 0 64 64" fill="none" stroke="#f59e0b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+                        <path d="M32 14 L50 22 V34 C50 43 42 50 32 52 C22 50 14 43 14 34 V22 Z"/>
+                        <path d="M24 32 L30 38 L42 26"/>
+                    </svg>
+                </div>
+                <div class="logo-text">Safety Walk</div>
+            </div>
+            <div class="bar-right" id="dateText"></div>
+        </header>
+
+        <main>
+            <!-- Hidden input for retroactive gallery uploads (Now with capture="environment") -->
+            <input type="file" id="galleryInput" accept="image/*" capture="environment" multiple style="display:none" />
+
+            <!-- ========== SCREEN 1 ========== -->
+            <section id="screen-setup" class="screen active">
+                <div class="setup-wrap">
+                    <h1>New inspection</h1>
+                    <p class="lede">Name the location to begin.</p>
+
+                    <div class="resume-banner" id="resumeBanner" style="display: none;">
+                        <div>
+                            <strong>Resume previous walk?</strong>
+                            <div id="resumeMeta" style="font-size: 12px; margin-top: 2px;"></div>
+                        </div>
+                        <div class="actions">
+                            <button id="resumeDiscard">Discard</button>
+                            <button id="resumeContinue" class="primary">Continue</button>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="factoryName">Factory</label>
+                        <input
+                            type="text"
+                            id="factoryName"
+                            placeholder="ABFRL Unit 3 — Bengaluru"
+                            autocomplete="off"
+                        />
+                    </div>
+
+                    <button id="startBtn" class="btn btn-primary" type="button">
+                        Start Walking
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========== SCREEN 2 ========== -->
+            <section id="screen-inspection" class="screen">
+                <div class="context">
+                    <div style="min-width:0;">
+                        <div class="name" id="factoryLabel">—</div>
+                        <div class="meta" id="dateLabel"></div>
+                    </div>
+                    <button class="change" id="changeFactoryBtn" type="button">Edit</button>
+                </div>
+
+                <!-- 1. PHOTOS -->
+                <div class="field">
+                    <label>Photos <span class="opt">Multiple allowed</span></label>
+                    <div class="photo-grid" id="photoGrid">
+                        <label class="photo-add" id="photoAdd">
+                            <input type="file" id="photoInput" accept="image/*" capture="environment" multiple />
+                            <!-- Cleaner, minimal plus-in-frame icon -->
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                <line x1="12" y1="8" x2="12" y2="16"/>
+                                <line x1="8" y1="12" x2="16" y2="12"/>
+                            </svg>
+                            <span>Add photo</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2. DESCRIPTION -->
+                <div class="field">
+                    <label for="observationText">Description</label>
+                    <textarea id="observationText" placeholder="What did you see?"></textarea>
+                </div>
+
+                <!-- 3. RISK -->
+                <div class="field">
+                    <label>Risk</label>
+                    <div class="segmented" id="riskSegmented">
+                        <button type="button" class="seg-btn" data-risk="High"><span class="dot"></span>High</button>
+                        <button type="button" class="seg-btn" data-risk="Medium"><span class="dot"></span>Medium</button>
+                        <button type="button" class="seg-btn" data-risk="Low"><span class="dot"></span>Low</button>
+                    </div>
+                </div>
+
+                <!-- 4. TYPE -->
+                <div class="field">
+                    <label>Type</label>
+                    <div class="type-grid" id="typeGrid">
+                        <!-- Type chips injected by JS -->
+                    </div>
+                    <div class="other-input" id="otherInputWrap">
+                        <input type="text" id="otherTypeText" placeholder="Specify type…" />
+                    </div>
+                </div>
+
+                <!-- 5. CORRECTIVE ACTION -->
+                <div class="field">
+                    <label for="correctiveAction">Corrective Action <span class="opt">Optional</span></label>
+                    <textarea id="correctiveAction" placeholder="Recommended fix, e.g. re-route cable, install guard…"></textarea>
+                </div>
+
+                <div class="log-dock">
+                    <button id="addBtn" class="btn btn-primary" type="button">
+                        + Log observation
+                    </button>
+                </div>
+
+                <div class="section-head">
+                    <h2>Logged</h2>
+                    <span class="count-pill" id="countPill">0</span>
+                </div>
+                <div id="cards" class="cards"></div>
+
+                <div class="export-dock">
+                    <button id="exportBtn" class="btn btn-accent" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Export Excel report
+                    </button>
+                </div>
+            </section>
+
+            <!-- ========== SCREEN 3 ========== -->
+            <section id="screen-success" class="screen">
+                <div class="success">
+                    <div class="check">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </div>
+                    <h2>Report downloaded</h2>
+                    <p class="sub">Check your Downloads folder.</p>
+                    <div class="filename" id="successFilename">file.xlsx</div>
+
+                    <div class="next-steps">
+                        <h3>Next steps</h3>
+                        <ol>
+                            <li>Open the file on your laptop.</li>
+                            <li>Review the <strong>Risk × Type matrix</strong> on the second sheet for a heatmap view.</li>
+                            <li>Fill <strong>Status</strong> dropdowns on the main sheet and share with your Safety Manager.</li>
+                        </ol>
+                    </div>
+
+                    <div class="btn-row">
+                        <button id="startAnotherBtn" class="btn btn-primary" type="button">Start new inspection</button>
+                        <button id="backToListBtn" class="btn btn-ghost" type="button">Back to this walk</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-backdrop" id="resetModal">
+        <div class="modal">
+            <h3>Start a new inspection?</h3>
+            <p>This will clear all observations currently logged. Make sure you've exported if you still need them.</p>
+            <div class="row">
+                <button class="btn btn-ghost" id="resetCancel">Cancel</button>
+                <button class="btn btn-primary" id="resetConfirm">Yes, clear</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="loader-backdrop" id="loader">
+        <div class="spinner"></div>
+        <div style="font-size: 13px; color: var(--ink-3); font-weight: 500;">Building Excel…</div>
+    </div>
+
+    <script>
+        /* ============================================================
+           MASTER LISTS
+           ------------------------------------------------------------
+           The old 15-category list is replaced by two axes:
+             RISK_LEVELS: High, Medium, Low
+             TYPES: Fire, Electrical, Physical, Environmental, General, Others
+           The "Others" choice reveals a free-text input; its value is
+           stored as the type label so the matrix can count it properly.
+           ============================================================ */
+        const RISK_LEVELS = ["High", "Medium", "Low"];
+        const TYPES = [
+            {
+                name: "Fire",
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'
+            },
+            {
+                name: "Electrical",
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+            },
+            {
+                name: "Physical",
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>'
+            },
+            {
+                name: "Environmental",
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>'
+            },
+            {
+                name: "General",
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="0.5" fill="currentColor"/></svg>'
+            },
+            {
+                name: "Others",
+                icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>'
+            }
+        ];
+
+        const STORAGE_KEY = "fsi_state_v4";
+
+        /* ============================================================
+           STATE
+           ------------------------------------------------------------
+           observations[i] = {
+               id,
+               text,
+               risk: "High" | "Medium" | "Low" | "",
+               type: "Fire" | ... | "Others" | custom-text | "",
+               typeIsOther: boolean,
+               correctiveAction,
+               photos: [{ name, dataUrl }]
+           }
+           ============================================================ */
+        const state = {
+            factoryName: "",
+            observations: [],
+            pendingPhotos: [],
+            pendingRisk: "",
+            pendingType: "",         // one of TYPES.name, or the custom text
+            pendingTypeIsOther: false
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const el = {
+            dateText: $("dateText"),
+            screenSetup: $("screen-setup"),
+            screenInspection: $("screen-inspection"),
+            screenSuccess: $("screen-success"),
+            factoryName: $("factoryName"),
+            startBtn: $("startBtn"),
+            factoryLabel: $("factoryLabel"),
+            dateLabel: $("dateLabel"),
+            changeFactoryBtn: $("changeFactoryBtn"),
+            photoGrid: $("photoGrid"),
+            photoAdd: $("photoAdd"),
+            photoInput: $("photoInput"),
+            observationText: $("observationText"),
+            riskSegmented: $("riskSegmented"),
+            typeGrid: $("typeGrid"),
+            otherInputWrap: $("otherInputWrap"),
+            otherTypeText: $("otherTypeText"),
+            correctiveAction: $("correctiveAction"),
+            addBtn: $("addBtn"),
+            cards: $("cards"),
+            countPill: $("countPill"),
+            exportBtn: $("exportBtn"),
+            successFilename: $("successFilename"),
+            startAnotherBtn: $("startAnotherBtn"),
+            backToListBtn: $("backToListBtn"),
+            resetModal: $("resetModal"),
+            resetCancel: $("resetCancel"),
+            resetConfirm: $("resetConfirm"),
+            resumeBanner: $("resumeBanner"),
+            resumeMeta: $("resumeMeta"),
+            resumeContinue: $("resumeContinue"),
+            resumeDiscard: $("resumeDiscard"),
+            toast: $("toast"),
+            loader: $("loader")
+        };
+
+        /* ============================================================
+           HELPERS
+           ============================================================ */
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const todayDDMMYYYY = () => {
+            const d = new Date();
+            return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
+        };
+        const todayPretty = () =>
+            new Date().toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+        const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+        function showToast(msg, ms = 1800) {
+            el.toast.textContent = msg;
+            el.toast.classList.add("show");
+            clearTimeout(showToast._t);
+            showToast._t = setTimeout(() => el.toast.classList.remove("show"), ms);
+        }
+
+        function showScreen(name) {
+            [el.screenSetup, el.screenInspection, el.screenSuccess].forEach(s => s.classList.remove("active"));
+            ({ setup: el.screenSetup, inspection: el.screenInspection, success: el.screenSuccess })[name]
+                .classList.add("active");
+            window.scrollTo({ top: 0, behavior: "instant" });
+        }
+
+        function findType(name) {
+            return TYPES.find(t => t.name === name);
+        }
+
+        /* ============================================================
+           AUTO-SAVE
+           ============================================================ */
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    v: 4,
+                    savedAt: Date.now(),
+                    factoryName: state.factoryName,
+                    observations: state.observations
+                }));
+            } catch (err) { console.warn("Auto-save failed:", err); }
+        }
+        function loadState() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); }
+            catch { return null; }
+        }
+        function clearStoredState() { localStorage.removeItem(STORAGE_KEY); }
+
+        /* ============================================================
+           RISK SEGMENTED CONTROL
+           ============================================================ */
+        el.riskSegmented.addEventListener("click", (e) => {
+            const btn = e.target.closest(".seg-btn");
+            if (!btn) return;
+            const risk = btn.dataset.risk;
+            // Toggle off if user clicks the active one
+            state.pendingRisk = state.pendingRisk === risk ? "" : risk;
+            updateRiskUI();
+        });
+
+        function updateRiskUI() {
+            [...el.riskSegmented.querySelectorAll(".seg-btn")].forEach(b => {
+                b.classList.toggle("active", b.dataset.risk === state.pendingRisk);
+            });
+        }
+
+        /* ============================================================
+           TYPE CHIP GRID
+           ============================================================ */
+        function renderTypeGrid() {
+            el.typeGrid.innerHTML = "";
+            TYPES.forEach(t => {
+                const chip = document.createElement("button");
+                chip.type = "button";
+                chip.className = "type-chip";
+                chip.dataset.type = t.name;
+                chip.innerHTML = `${t.icon}<span>${t.name}</span>`;
+                chip.addEventListener("click", () => {
+                    if (t.name === "Others") {
+                        // Toggle: if already selected as "Others", deselect
+                        if (state.pendingTypeIsOther) {
+                            state.pendingTypeIsOther = false;
+                            state.pendingType = "";
+                            el.otherTypeText.value = "";
+                        } else {
+                            state.pendingTypeIsOther = true;
+                            state.pendingType = el.otherTypeText.value.trim(); // may be empty for now
+                        }
+                    } else {
+                        // Picking a standard type clears "Others" mode
+                        state.pendingTypeIsOther = false;
+                        // Toggle off if clicking the active one
+                        state.pendingType = state.pendingType === t.name && !state.pendingTypeIsOther
+                            ? ""
+                            : t.name;
+                    }
+                    updateTypeUI();
+                });
+                el.typeGrid.appendChild(chip);
+            });
+        }
+
+        function updateTypeUI() {
+            [...el.typeGrid.querySelectorAll(".type-chip")].forEach(c => {
+                const name = c.dataset.type;
+                const active =
+                    (name === "Others" && state.pendingTypeIsOther) ||
+                    (name !== "Others" && !state.pendingTypeIsOther && state.pendingType === name);
+                c.classList.toggle("active", active);
+            });
+            el.otherInputWrap.classList.toggle("show", state.pendingTypeIsOther);
+        }
+
+        // Keep custom "Others" text in sync with pendingType
+        // (we listen to input events so state is fresh at log-time)
+        // Note: bound after DOM is ready, further below.
+
+        /* ============================================================
+           PHOTOS
+           ============================================================ */
+        function renderPhotoGrid() {
+            [...el.photoGrid.querySelectorAll(".photo-cell")].forEach(n => n.remove());
+            state.pendingPhotos.forEach((p, idx) => {
+                const cell = document.createElement("div");
+                cell.className = "photo-cell";
+                cell.innerHTML = `
+                    <img src="${p.dataUrl}" alt="${p.name}" />
+                    <button class="remove" type="button" aria-label="Remove">&times;</button>
+                `;
+                cell.querySelector(".remove").addEventListener("click", () => {
+                    state.pendingPhotos.splice(idx, 1);
+                    renderPhotoGrid();
+                });
+                el.photoGrid.insertBefore(cell, el.photoAdd);
+            });
+        }
+
+        function fileToDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = () => resolve(r.result);
+                r.onerror = () => reject(r.error);
+                r.readAsDataURL(file);
+            });
+        }
+
+        function downscaleImage(dataUrl, maxDim = 1280, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    const scale = Math.min(1, maxDim / Math.max(width, height));
+                    width = Math.round(width * scale);
+                    height = Math.round(height * scale);
+                    const canvas = document.createElement("canvas");
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL("image/jpeg", quality));
+                };
+                img.onerror = reject;
+                img.src = dataUrl;
+            });
+        }
+
+        /* ============================================================
+           START / CHANGE FACTORY
+           ============================================================ */
+        el.startBtn.addEventListener("click", () => {
+            const name = el.factoryName.value.trim();
+            if (!name) {
+                showToast("Enter a factory name");
+                el.factoryName.focus();
+                return;
+            }
+            state.factoryName = name;
+            el.factoryLabel.textContent = name;
+            el.dateLabel.textContent = todayPretty();
+            saveState();
+            showScreen("inspection");
+            el.observationText.focus();
+        });
+
+        el.changeFactoryBtn.addEventListener("click", () => {
+            el.factoryName.value = state.factoryName;
+            showScreen("setup");
+        });
+
+        /* ============================================================
+           LOG OBSERVATION
+           ============================================================ */
+        el.addBtn.addEventListener("click", () => {
+            const text = el.observationText.value.trim();
+            if (!text) {
+                showToast("Add a description");
+                el.observationText.focus();
+                return;
+            }
+            // Resolve type: "Others" uses the free-text value
+            let finalType = state.pendingType;
+            let isOther = state.pendingTypeIsOther;
+            if (isOther) {
+                finalType = el.otherTypeText.value.trim();
+                if (!finalType) {
+                    showToast("Specify the 'Other' type");
+                    el.otherTypeText.focus();
+                    return;
+                }
+            }
+            state.observations.push({
+                id: uid(),
+                text,
+                risk: state.pendingRisk,
+                type: finalType,
+                typeIsOther: isOther,
+                correctiveAction: el.correctiveAction.value.trim(),
+                photos: state.pendingPhotos.slice()
+            });
+            saveState();
+            renderCards();
+            resetForm();
+            showToast("Logged");
+        });
+
+        function resetForm() {
+            el.observationText.value = "";
+            el.correctiveAction.value = "";
+            state.pendingRisk = "";
+            state.pendingType = "";
+            state.pendingTypeIsOther = false;
+            state.pendingPhotos = [];
+            el.otherTypeText.value = "";
+            updateRiskUI();
+            updateTypeUI();
+            renderPhotoGrid();
+            el.observationText.focus();
+        }
+
+        /* ============================================================
+           GALLERY MODE - RETROACTIVE PHOTO UPLOADING
+           ============================================================ */
+        let currentObsId = null;
+        const galleryInput = document.getElementById("galleryInput");
+
+        function triggerGalleryUpload(obsId) {
+            currentObsId = obsId;
+            galleryInput.click();
+        }
+
+        galleryInput.addEventListener("change", async (e) => {
+            const files = [...e.target.files];
+            if (!files.length || !currentObsId) return;
+
+            // Find the specific observation
+            const obs = state.observations.find(o => o.id === currentObsId);
+            if (!obs) return;
+
+            // Ensure the photos array exists
+            if (!obs.photos) obs.photos = [];
+
+            // Process new files
+            for (const file of files) {
+                try {
+                    let dataUrl = await fileToDataURL(file);
+                    let compressed = await downscaleImage(dataUrl, 1280, 0.82);
+
+                    obs.photos.push({
+                        name: file.name || `photo_${uid()}.jpg`,
+                        dataUrl: compressed
+                    });
+                } catch (err) {
+                    console.error("Failed to process photo:", err);
+                }
+            }
+
+            // Reset input, save, and re-render
+            galleryInput.value = "";
+            saveState();
+            renderCards();
+            showToast("Photos added 📸");
+        });
+
+        /* ============================================================
+           RENDER LOGGED CARDS
+           ============================================================ */
+        function renderCards() {
+            el.countPill.textContent = state.observations.length;
+            
+            // Smart visibility for Export
+            const exportDock = document.querySelector(".export-dock");
+            if (exportDock) {
+                exportDock.style.display = state.observations.length > 0 ? "block" : "none";
+            }
+
+            el.cards.innerHTML = "";
+            if (state.observations.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "empty";
+                empty.textContent = "Observations you log will show here.";
+                el.cards.appendChild(empty);
+                return;
+            }
+            state.observations.forEach(obs => {
+                const card = document.createElement("div");
+                card.className = "card";
+
+                const thumb = document.createElement("div");
+                thumb.className = "thumb";
+                if (obs.photos && obs.photos.length > 0) {
+                    const img = document.createElement("img");
+                    img.src = obs.photos[0].dataUrl;
+                    thumb.appendChild(img);
+                    if (obs.photos.length > 1) {
+                        const more = document.createElement("span");
+                        more.className = "more";
+                        more.textContent = `+${obs.photos.length - 1}`;
+                        thumb.appendChild(more);
+                    }
+                } else {
+                    thumb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>';
+                }
+
+                // Add the quick-add photo overlay
+                const addPhotoBtn = document.createElement("button");
+                addPhotoBtn.className = "add-photo-icon";
+                addPhotoBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+                addPhotoBtn.type = "button";
+                addPhotoBtn.title = "Add more photos";
+                addPhotoBtn.addEventListener("click", () => {
+                    triggerGalleryUpload(obs.id);
+                });
+                thumb.appendChild(addPhotoBtn);
+
+                card.appendChild(thumb);
+
+                const body = document.createElement("div");
+                body.className = "body";
+
+                // Chips row — Risk + Type
+                const chips = document.createElement("div");
+                chips.className = "chips";
+                if (obs.risk) {
+                    const riskChip = document.createElement("span");
+                    riskChip.className = `chip risk-${obs.risk}`;
+                    riskChip.textContent = `${obs.risk} risk`;
+                    chips.appendChild(riskChip);
+                }
+                if (obs.type) {
+                    const typeChip = document.createElement("span");
+                    typeChip.className = "chip";
+                    const t = findType(obs.type);
+                    if (t && !obs.typeIsOther) {
+                        typeChip.innerHTML = t.icon + `<span>${obs.type}</span>`;
+                    } else {
+                        typeChip.textContent = obs.type;
+                    }
+                    chips.appendChild(typeChip);
+                }
+                if (!obs.risk && !obs.type) {
+                    const un = document.createElement("span");
+                    un.className = "chip";
+                    un.textContent = "Untagged";
+                    chips.appendChild(un);
+                }
+                body.appendChild(chips);
+
+                const txt = document.createElement("div");
+                txt.className = "txt";
+                txt.textContent = obs.text;
+                body.appendChild(txt);
+
+                if (obs.correctiveAction) {
+                    const ca = document.createElement("div");
+                    ca.className = "ca";
+                    ca.innerHTML = `<strong>Action:</strong> ${escapeHtml(obs.correctiveAction)}`;
+                    body.appendChild(ca);
+                }
+
+                const foot = document.createElement("div");
+                foot.className = "foot";
+                const del = document.createElement("button");
+                del.className = "del";
+                del.type = "button";
+                del.textContent = "Delete";
+                del.addEventListener("click", () => {
+                    state.observations = state.observations.filter(o => o.id !== obs.id);
+                    saveState();
+                    renderCards();
+                });
+                foot.appendChild(del);
+                body.appendChild(foot);
+
+                card.appendChild(body);
+                el.cards.appendChild(card);
+            });
+        }
+
+        function escapeHtml(s) {
+            return s.replace(/[&<>"']/g, (c) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;",
+                '"': "&quot;", "'": "&#39;"
+            }[c]));
+        }
+
+        /* ============================================================
+           RESUME FLOW
+           ============================================================ */
+        function maybeShowResume() {
+            const saved = loadState();
+            if (!saved) return;
+            const hasWork = (saved.observations && saved.observations.length > 0) || saved.factoryName;
+            if (!hasWork) return;
+            const when = saved.savedAt ? new Date(saved.savedAt) : null;
+            const whenTxt = when
+                ? when.toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+                : "earlier";
+            const obsCount = (saved.observations || []).length;
+            el.resumeMeta.textContent = `${saved.factoryName || "(no name)"} · ${obsCount} observation${obsCount === 1 ? "" : "s"} · ${whenTxt}`;
+            el.resumeBanner.style.display = "flex";
+        }
+
+        el.resumeContinue.addEventListener("click", () => {
+            const saved = loadState();
+            if (!saved) return;
+            state.factoryName = saved.factoryName || "";
+            state.observations = (saved.observations || []).map(o => ({
+                id: o.id || uid(),
+                text: o.text || "",
+                risk: o.risk || "",
+                type: o.type || "",
+                typeIsOther: !!o.typeIsOther,
+                correctiveAction: o.correctiveAction || "",
+                photos: o.photos || (o.photoDataUrl ? [{ name: o.photoName || "photo.jpg", dataUrl: o.photoDataUrl }] : [])
+            }));
+            el.factoryName.value = state.factoryName;
+            el.factoryLabel.textContent = state.factoryName || "—";
+            el.dateLabel.textContent = todayPretty();
+            el.resumeBanner.style.display = "none";
+            renderCards();
+            if (state.factoryName) showScreen("inspection");
+        });
+
+        el.resumeDiscard.addEventListener("click", () => {
+            clearStoredState();
+            el.resumeBanner.style.display = "none";
+            showToast("Discarded");
+        });
+
+        /* ============================================================
+           EXCEL EXPORT
+           ============================================================ */
+        el.exportBtn.addEventListener("click", async () => {
+            if (state.observations.length === 0) {
+                const ok = confirm("No observations yet. Download a blank template?");
+                if (!ok) return;
+            }
+            el.loader.classList.add("open");
+            try {
+                const filename = await generateExcel();
+                el.successFilename.textContent = filename;
+                showScreen("success");
+            } catch (err) {
+                console.error(err);
+                alert("Excel generation failed:\n" + err.message);
+            } finally {
+                el.loader.classList.remove("open");
+            }
+        });
+
+        async function generateExcel() {
+            const workbook = new ExcelJS.Workbook();
+            workbook.creator = "Safety Walk";
+            workbook.created = new Date();
+            workbook.calcProperties.fullCalcOnLoad = true;
+
+            const EXCEL_FONT = "Aptos";
+            const COLORS = {
+                titleFill: "FF1F3A5F",
+                headerFill: "FF365F8B",
+                headerText: "FFFFFFFF",
+                softHeaderFill: "FFE8EEF6",
+                softHeaderText: "FF1E3A5F",
+                border: "FFD5DEE8",
+                bodyText: "FF111827",
+                mutedText: "FF6B7280",
+                rowFill: "FFFFFFFF",
+                rowAltFill: "FFF8FAFC",
+                photoCellFill: "FFF4F7FB",
+                photoEmptyFill: "FFFBFDFF",
+                statusFill: "FFF1F5F9",
+                totalFill: "FFE2E8F0",
+                noteFill: "FFF8FAFC",
+                accentLine: "FFB7791F"
+            };
+
+            const riskFill = {
+                "High": "FFFEE2E2",
+                "Medium": "FFFEF3C7",
+                "Low": "FFDCFCE7"
+            };
+            const riskFontColor = {
+                "High": "FF991B1B",
+                "Medium": "FF92400E",
+                "Low": "FF166534"
+            };
+
+            const pxToPoints = (px) => Math.round(px * 0.75 * 100) / 100;
+            const columnWidthToPixels = (width) => Math.round((width || 8.43) * 7 + 5);
+            const fillCell = (cell, argb) => {
+                cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
+            };
+            const setBodyFont = (cell, overrides = {}) => {
+                cell.font = Object.assign({
+                    name: EXCEL_FONT,
+                    size: 11,
+                    color: { argb: COLORS.bodyText }
+                }, overrides);
+            };
+            const bodyBorder = {
+                top: { style: "thin", color: { argb: COLORS.border } },
+                bottom: { style: "thin", color: { argb: COLORS.border } },
+                left: { style: "thin", color: { argb: COLORS.border } },
+                right: { style: "thin", color: { argb: COLORS.border } }
+            };
+            const headerBorder = {
+                top: { style: "thin", color: { argb: COLORS.headerFill } },
+                bottom: { style: "thin", color: { argb: COLORS.accentLine } },
+                left: { style: "thin", color: { argb: COLORS.headerFill } },
+                right: { style: "thin", color: { argb: COLORS.headerFill } }
+            };
+            const styleCell = (cell, { fill, alignment, font } = {}) => {
+                cell.border = bodyBorder;
+                fillCell(cell, fill || COLORS.rowFill);
+                cell.alignment = alignment || { vertical: "middle", horizontal: "left", wrapText: true };
+                setBodyFont(cell, font || {});
+            };
+            const measureDataUrl = (dataUrl) => new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve({
+                    width: img.naturalWidth || img.width || 1,
+                    height: img.naturalHeight || img.height || 1
+                });
+                img.onerror = () => resolve({ width: 1, height: 1 });
+                img.src = dataUrl;
+            });
+
+            /* ---------- Hidden dropdown source sheet ---------- */
+            const dropdownSheet = workbook.addWorksheet("DropdownData", { state: "hidden" });
+            RISK_LEVELS.forEach((r, i) => dropdownSheet.getCell(`A${i + 1}`).value = r);
+            TYPES.forEach((t, i) => dropdownSheet.getCell(`B${i + 1}`).value = t.name);
+
+            /* ---------- Main sheet ---------- */
+            const sheet = workbook.addWorksheet("Inspection Report", {
+                views: [{ state: "frozen", ySplit: 3 }]
+            });
+            sheet.pageSetup = { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+            sheet.autoFilter = "A3:F3";
+            sheet.columns = [
+                { width: 42 },
+                { width: 12 },
+                { width: 18 },
+                { width: 26 },
+                { width: 42 },
+                { width: 16 }
+            ];
+
+            sheet.mergeCells("A1:F1");
+            const titleCell = sheet.getCell("A1");
+            const prettyDate = new Date().toLocaleDateString(undefined, {
+                day: "2-digit",
+                month: "long",
+                year: "numeric"
+            });
+            titleCell.value = `Inspection of ${state.factoryName} factory - ${prettyDate}`;
+            titleCell.font = {
+                name: EXCEL_FONT,
+                bold: true,
+                size: 16,
+                color: { argb: "FFFFFFFF" }
+            };
+            titleCell.alignment = { horizontal: "center", vertical: "middle" };
+            fillCell(titleCell, COLORS.titleFill);
+            titleCell.border = {
+                bottom: { style: "medium", color: { argb: COLORS.accentLine } }
+            };
+            sheet.getRow(1).height = 28;
+            sheet.getRow(2).height = 8;
+
+            const headers = ["Observation", "Risk", "Type", "Photo", "Corrective Action", "Status"];
+            const headerRow = sheet.getRow(3);
+            headers.forEach((h, i) => {
+                const cell = headerRow.getCell(i + 1);
+                cell.value = h;
+                cell.font = {
+                    name: EXCEL_FONT,
+                    bold: true,
+                    size: 11,
+                    color: { argb: COLORS.headerText }
+                };
+                cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                fillCell(cell, COLORS.headerFill);
+                cell.border = headerBorder;
+            });
+            headerRow.height = 24;
+
+            const startDataRow = 4;
+            const EXTRA_BLANK_ROWS = 20;
+            const EMPTY_ROW_HEIGHT_PX = 116;
+            const PHOTO_PADDING_X = 12;
+            const PHOTO_PADDING_Y = 10;
+            const PHOTO_GAP = 10;
+            const PHOTO_SLOT_HEIGHT = 102;
+            const photoColumnPixels = columnWidthToPixels(sheet.getColumn(4).width);
+            const photoAvailableWidth = Math.max(80, photoColumnPixels - (PHOTO_PADDING_X * 2));
+
+            for (let i = 0; i < state.observations.length; i++) {
+                const obs = state.observations[i];
+                const r = startDataRow + i;
+                const row = sheet.getRow(r);
+                const photos = Array.isArray(obs.photos) ? obs.photos : [];
+                const photoCount = photos.length;
+                const rowFill = i % 2 === 0 ? COLORS.rowFill : COLORS.rowAltFill;
+                const totalRowHeightPx = photoCount > 0
+                    ? (PHOTO_PADDING_Y * 2) + (photoCount * PHOTO_SLOT_HEIGHT) + (Math.max(0, photoCount - 1) * PHOTO_GAP)
+                    : EMPTY_ROW_HEIGHT_PX;
+
+                row.height = pxToPoints(totalRowHeightPx);
+
+                const a = row.getCell(1);
+                a.value = obs.text || "";
+                styleCell(a, {
+                    fill: rowFill,
+                    alignment: { vertical: "middle", horizontal: "left", wrapText: true }
+                });
+
+                const b = row.getCell(2);
+                b.value = obs.risk || "";
+                styleCell(b, {
+                    fill: obs.risk ? riskFill[obs.risk] : rowFill,
+                    alignment: { vertical: "middle", horizontal: "center", wrapText: true },
+                    font: obs.risk
+                        ? { bold: true, color: { argb: riskFontColor[obs.risk] } }
+                        : { color: { argb: COLORS.bodyText } }
+                });
+
+                const c = row.getCell(3);
+                c.value = obs.type || "";
+                styleCell(c, {
+                    fill: rowFill,
+                    alignment: { vertical: "middle", horizontal: "center", wrapText: true }
+                });
+
+                const d = row.getCell(4);
+                d.value = photoCount > 0 ? "" : "No photo";
+                styleCell(d, {
+                    fill: photoCount > 0 ? COLORS.photoCellFill : COLORS.photoEmptyFill,
+                    alignment: { vertical: "middle", horizontal: "center", wrapText: true },
+                    font: {
+                        italic: photoCount === 0,
+                        size: 10,
+                        color: { argb: COLORS.mutedText }
+                    }
+                });
+
+                const e = row.getCell(5);
+                e.value = obs.correctiveAction || "";
+                styleCell(e, {
+                    fill: rowFill,
+                    alignment: { vertical: "middle", horizontal: "left", wrapText: true }
+                });
+
+                const f = row.getCell(6);
+                f.value = "";
+                styleCell(f, {
+                    fill: COLORS.statusFill,
+                    alignment: { vertical: "middle", horizontal: "center", wrapText: true },
+                    font: { color: { argb: COLORS.mutedText } }
+                });
+
+                if (photoCount > 0) {
+                    for (let k = 0; k < photoCount; k++) {
+                        const p = photos[k];
+                        const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(p.dataUrl || "");
+                        if (!match) continue;
+
+                        const rawExt = match[1].split("/")[1].toLowerCase();
+                        const extension = rawExt === "jpg" ? "jpeg" : rawExt;
+                        const dimensions = await measureDataUrl(p.dataUrl);
+                        const scale = Math.min(
+                            photoAvailableWidth / Math.max(1, dimensions.width),
+                            PHOTO_SLOT_HEIGHT / Math.max(1, dimensions.height)
+                        );
+                        const renderWidth = Math.max(46, Math.round(dimensions.width * scale));
+                        const renderHeight = Math.max(46, Math.round(dimensions.height * scale));
+                        const slotTopPx = PHOTO_PADDING_Y + (k * (PHOTO_SLOT_HEIGHT + PHOTO_GAP));
+                        const offsetXPx = Math.max(PHOTO_PADDING_X, Math.round((photoColumnPixels - renderWidth) / 2));
+                        const offsetYPx = slotTopPx + Math.max(0, Math.round((PHOTO_SLOT_HEIGHT - renderHeight) / 2));
+
+                        const imageId = workbook.addImage({
+                            base64: match[2],
+                            extension
+                        });
+
+                        sheet.addImage(imageId, {
+                            tl: {
+                                col: 3 + (offsetXPx / photoColumnPixels),
+                                row: (r - 1) + (offsetYPx / totalRowHeightPx)
+                            },
+                            br: {
+                                col: 3 + ((offsetXPx + renderWidth) / photoColumnPixels),
+                                row: (r - 1) + ((offsetYPx + renderHeight) / totalRowHeightPx)
+                            }
+                        });
+                    }
+                }
+            }
+
+            const totalRows = state.observations.length + EXTRA_BLANK_ROWS;
+            const lastRowIdx = startDataRow + totalRows - 1;
+
+            for (let r = startDataRow; r <= lastRowIdx; r++) {
+                sheet.getCell(`B${r}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: ["DropdownData!$A$1:$A$3"],
+                    showErrorMessage: true,
+                    errorStyle: "warning",
+                    errorTitle: "Invalid Risk",
+                    error: "Pick High, Medium, or Low."
+                };
+                sheet.getCell(`C${r}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: ["DropdownData!$B$1:$B$6"],
+                    showErrorMessage: true,
+                    errorStyle: "warning",
+                    errorTitle: "Type",
+                    error: "Pick from the list — or type a custom value (this is a warning, not a block)."
+                };
+                sheet.getCell(`F${r}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: ['"Open,In Progress,Closed"'],
+                    showErrorMessage: true,
+                    errorStyle: "warning",
+                    errorTitle: "Invalid Status",
+                    error: "Pick Open, In Progress, or Closed."
+                };
+
+                if (r >= startDataRow + state.observations.length) {
+                    const rowIndex = r - startDataRow;
+                    const rowFill = rowIndex % 2 === 0 ? COLORS.rowFill : COLORS.rowAltFill;
+                    sheet.getRow(r).height = pxToPoints(EMPTY_ROW_HEIGHT_PX);
+                    styleCell(sheet.getCell(`A${r}`), {
+                        fill: rowFill,
+                        alignment: { vertical: "middle", horizontal: "left", wrapText: true }
+                    });
+                    styleCell(sheet.getCell(`B${r}`), {
+                        fill: rowFill,
+                        alignment: { vertical: "middle", horizontal: "center", wrapText: true }
+                    });
+                    styleCell(sheet.getCell(`C${r}`), {
+                        fill: rowFill,
+                        alignment: { vertical: "middle", horizontal: "center", wrapText: true }
+                    });
+                    styleCell(sheet.getCell(`D${r}`), {
+                        fill: COLORS.photoEmptyFill,
+                        alignment: { vertical: "middle", horizontal: "center", wrapText: true },
+                        font: { size: 10, color: { argb: COLORS.mutedText } }
+                    });
+                    styleCell(sheet.getCell(`E${r}`), {
+                        fill: rowFill,
+                        alignment: { vertical: "middle", horizontal: "left", wrapText: true }
+                    });
+                    styleCell(sheet.getCell(`F${r}`), {
+                        fill: COLORS.statusFill,
+                        alignment: { vertical: "middle", horizontal: "center", wrapText: true },
+                        font: { color: { argb: COLORS.mutedText } }
+                    });
+                }
+            }
+
+            /* ---------- Risk x Type Matrix ---------- */
+            const matrix = workbook.addWorksheet("Risk x Type Matrix", {
+                views: [{ state: "frozen", ySplit: 3, xSplit: 1 }]
+            });
+            matrix.columns = [
+                { width: 14 },
+                { width: 13 },
+                { width: 13 },
+                { width: 13 },
+                { width: 16 },
+                { width: 13 },
+                { width: 13 },
+                { width: 12 }
+            ];
+
+            matrix.mergeCells("A1:H1");
+            const mTitle = matrix.getCell("A1");
+            mTitle.value = `Risk × Type Matrix — ${state.factoryName || "Factory"}`;
+            mTitle.font = {
+                name: EXCEL_FONT,
+                bold: true,
+                size: 15,
+                color: { argb: "FFFFFFFF" }
+            };
+            mTitle.alignment = { horizontal: "center", vertical: "middle" };
+            fillCell(mTitle, COLORS.titleFill);
+            mTitle.border = {
+                bottom: { style: "medium", color: { argb: COLORS.accentLine } }
+            };
+            matrix.getRow(1).height = 28;
+            matrix.getRow(2).height = 8;
+
+            const typeHeaders = TYPES.map(t => t.name);
+            const matrixHeader = (cell, label, fill = COLORS.headerFill, fontColor = COLORS.headerText) => {
+                cell.value = label;
+                cell.font = {
+                    name: EXCEL_FONT,
+                    bold: true,
+                    size: 11,
+                    color: { argb: fontColor }
+                };
+                cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+                fillCell(cell, fill);
+                cell.border = headerBorder;
+            };
+
+            matrixHeader(matrix.getCell("A3"), "Risk");
+            typeHeaders.forEach((t, i) => matrixHeader(matrix.getCell(3, i + 2), t));
+            matrixHeader(matrix.getCell(3, typeHeaders.length + 2), "Total", COLORS.softHeaderFill, COLORS.softHeaderText);
+            matrix.getRow(3).height = 24;
+
+            RISK_LEVELS.forEach((risk, rIdx) => {
+                const rowNum = 4 + rIdx;
+                const labelCell = matrix.getCell(rowNum, 1);
+                labelCell.value = risk;
+                labelCell.font = {
+                    name: EXCEL_FONT,
+                    bold: true,
+                    size: 11,
+                    color: { argb: riskFontColor[risk] }
+                };
+                labelCell.alignment = { horizontal: "center", vertical: "middle" };
+                fillCell(labelCell, riskFill[risk]);
+                labelCell.border = bodyBorder;
+
+                typeHeaders.forEach((type, tIdx) => {
+                    const colNum = 2 + tIdx;
+                    const cell = matrix.getCell(rowNum, colNum);
+                    cell.value = {
+                        formula: `COUNTIFS('Inspection Report'!B:B,"${risk}",'Inspection Report'!C:C,"${type}")`
+                    };
+                    cell.alignment = { horizontal: "center", vertical: "middle" };
+                    fillCell(cell, COLORS.rowFill);
+                    cell.border = bodyBorder;
+                    cell.numFmt = "0";
+                    setBodyFont(cell, { bold: true });
+                });
+
+                const totalCol = typeHeaders.length + 2;
+                const totalCell = matrix.getCell(rowNum, totalCol);
+                const firstCol = columnLetter(2);
+                const lastCol = columnLetter(typeHeaders.length + 1);
+                totalCell.value = { formula: `SUM(${firstCol}${rowNum}:${lastCol}${rowNum})` };
+                totalCell.alignment = { horizontal: "center", vertical: "middle" };
+                fillCell(totalCell, COLORS.totalFill);
+                totalCell.border = bodyBorder;
+                totalCell.numFmt = "0";
+                setBodyFont(totalCell, { bold: true, color: { argb: COLORS.softHeaderText } });
+                matrix.getRow(rowNum).height = 26;
+            });
+
+            const totalRowNum = 4 + RISK_LEVELS.length;
+            const totalLabel = matrix.getCell(totalRowNum, 1);
+            totalLabel.value = "Total";
+            totalLabel.alignment = { horizontal: "center", vertical: "middle" };
+            fillCell(totalLabel, COLORS.totalFill);
+            totalLabel.border = bodyBorder;
+            setBodyFont(totalLabel, { bold: true, color: { argb: COLORS.softHeaderText } });
+
+            typeHeaders.forEach((_, tIdx) => {
+                const colNum = 2 + tIdx;
+                const letter = columnLetter(colNum);
+                const cell = matrix.getCell(totalRowNum, colNum);
+                cell.value = { formula: `SUM(${letter}4:${letter}${totalRowNum - 1})` };
+                cell.alignment = { horizontal: "center", vertical: "middle" };
+                fillCell(cell, COLORS.totalFill);
+                cell.border = bodyBorder;
+                cell.numFmt = "0";
+                setBodyFont(cell, { bold: true, color: { argb: COLORS.softHeaderText } });
+            });
+
+            const grandCol = typeHeaders.length + 2;
+            const firstTypeLetter = columnLetter(2);
+            const lastTypeLetter = columnLetter(typeHeaders.length + 1);
+            const grand = matrix.getCell(totalRowNum, grandCol);
+            grand.value = { formula: `SUM(${firstTypeLetter}4:${lastTypeLetter}${totalRowNum - 1})` };
+            grand.alignment = { horizontal: "center", vertical: "middle" };
+            fillCell(grand, COLORS.titleFill);
+            grand.border = bodyBorder;
+            grand.numFmt = "0";
+            grand.font = {
+                name: EXCEL_FONT,
+                bold: true,
+                size: 11,
+                color: { argb: "FFFFFFFF" }
+            };
+            matrix.getRow(totalRowNum).height = 26;
+
+            matrix.addConditionalFormatting({
+                ref: `B4:${lastTypeLetter}${totalRowNum - 1}`,
+                rules: [
+                    {
+                        type: "colorScale",
+                        cfvo: [
+                            { type: "num", value: 0 },
+                            { type: "num", value: 5 }
+                        ],
+                        color: [
+                            { argb: "FFFFFFFF" },
+                            { argb: "FFF59E0B" }
+                        ]
+                    }
+                ]
+            });
+
+            const legendRow = totalRowNum + 2;
+            matrix.mergeCells(`A${legendRow}:H${legendRow}`);
+            const legend = matrix.getCell(`A${legendRow}`);
+            legend.value = "Counts update automatically when you edit the 'Inspection Report' sheet. Darker amber = more observations in that Risk × Type bucket.";
+            legend.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+            fillCell(legend, COLORS.noteFill);
+            legend.border = bodyBorder;
+            legend.font = {
+                name: EXCEL_FONT,
+                italic: true,
+                size: 10,
+                color: { argb: COLORS.mutedText }
+            };
+            matrix.getRow(legendRow).height = 32;
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            });
+            const safeFactory = (state.factoryName || "Unnamed").replace(/\s+/g, "_");
+            const filename = `Inspection_${safeFactory}_${todayDDMMYYYY()}.xlsx`;
+            saveAs(blob, filename);
+            return filename;
+        }
+
+        // Helper: turn 1-indexed column number into a letter (1 -> A, 2 -> B, ... 27 -> AA).
+        function columnLetter(n) {
+            let s = "";
+            while (n > 0) {
+                const r = (n - 1) % 26;
+                s = String.fromCharCode(65 + r) + s;
+                n = Math.floor((n - 1) / 26);
+            }
+            return s;
+        }
+
+        /* ============================================================
+           SUCCESS SCREEN ACTIONS
+           ============================================================ */
+        el.backToListBtn.addEventListener("click", () => showScreen("inspection"));
+        el.startAnotherBtn.addEventListener("click", () => el.resetModal.classList.add("open"));
+        el.resetCancel.addEventListener("click", () => el.resetModal.classList.remove("open"));
+        el.resetConfirm.addEventListener("click", () => {
+            state.factoryName = "";
+            state.observations = [];
+            state.pendingPhotos = [];
+            state.pendingRisk = "";
+            state.pendingType = "";
+            state.pendingTypeIsOther = false;
+            clearStoredState();
+            el.factoryName.value = "";
+            el.observationText.value = "";
+            el.correctiveAction.value = "";
+            el.otherTypeText.value = "";
+            updateRiskUI();
+            updateTypeUI();
+            renderPhotoGrid();
+            renderCards();
+            el.resetModal.classList.remove("open");
+            showScreen("setup");
+        });
+
+        /* ============================================================
+           BOOT
+           ============================================================ */
+        el.dateText.textContent = todayPretty();
+        renderTypeGrid();
+        updateRiskUI();
+        updateTypeUI();
+        renderPhotoGrid();
+        renderCards();
+        maybeShowResume();
+
+        // Photos input binding
+        el.photoInput.addEventListener("change", async () => {
+            const files = Array.from(el.photoInput.files || []);
+            if (!files.length) return;
+            for (const f of files) {
+                try {
+                    const dataUrl = await fileToDataURL(f);
+                    const compressed = await downscaleImage(dataUrl, 1280, 0.82);
+                    state.pendingPhotos.push({
+                        name: f.name || `photo_${uid()}.jpg`,
+                        dataUrl: compressed
+                    });
+                } catch (err) { console.error(err); }
+            }
+            el.photoInput.value = "";
+            renderPhotoGrid();
+        });
+
+        // Keep "Others" free-text synced into state
+        el.otherTypeText.addEventListener("input", () => {
+            if (state.pendingTypeIsOther) {
+                state.pendingType = el.otherTypeText.value.trim();
+            }
+        });
+
+        window.addEventListener("beforeunload", (e) => {
+            if (state.observations.length > 0 && el.screenInspection.classList.contains("active")) {
+                e.preventDefault();
+                e.returnValue = "";
+            }
+        });
+    </script>
+</body>
+</html>
